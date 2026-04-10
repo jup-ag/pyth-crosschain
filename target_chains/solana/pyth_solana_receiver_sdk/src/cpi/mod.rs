@@ -1,19 +1,19 @@
 use {
     self::accounts::{PostUpdate, PostUpdateAtomic},
     crate::{PostUpdateAtomicParams, PostUpdateParams},
-    anchor_lang::prelude::*,
+    anchor_lang::{context::CpiContext, error::ErrorCode, Result, ToAccountInfos, ToAccountMetas},
+    borsh::to_vec,
 };
 
 pub mod accounts;
 
 // This implementation comes from the expanded macros of programs/pyth-solana-receiver/src/lib.rs
 pub fn post_update<'info>(
-    ctx: anchor_lang::context::CpiContext<'_, '_, '_, 'info, PostUpdate<'info>>,
+    ctx: CpiContext<'_, '_, '_, 'info, PostUpdate<'info>>,
     params: PostUpdateParams,
-) -> anchor_lang::Result<()> {
+) -> Result<()> {
     let ix = {
-        let mut ix_data = AnchorSerialize::try_to_vec(&params)
-            .map_err(|_| anchor_lang::error::ErrorCode::InstructionDidNotSerialize)?;
+        let mut ix_data = to_vec(&params).map_err(|_| ErrorCode::InstructionDidNotSerialize)?;
         let mut data = [133, 95, 207, 175, 11, 79, 118, 44].to_vec();
         data.append(&mut ix_data);
         let accounts = ctx.to_account_metas(None);
@@ -30,12 +30,11 @@ pub fn post_update<'info>(
 
 // This implementation comes from the expanded macros of programs/pyth-solana-receiver/src/lib.rs
 pub fn post_update_atomic<'info>(
-    ctx: anchor_lang::context::CpiContext<'_, '_, '_, 'info, PostUpdateAtomic<'info>>,
+    ctx: CpiContext<'_, '_, '_, 'info, PostUpdateAtomic<'info>>,
     params: PostUpdateAtomicParams,
-) -> anchor_lang::Result<()> {
+) -> Result<()> {
     let ix = {
-        let mut ix_data = AnchorSerialize::try_to_vec(&params)
-            .map_err(|_| anchor_lang::error::ErrorCode::InstructionDidNotSerialize)?;
+        let mut ix_data = to_vec(&params).map_err(|_| ErrorCode::InstructionDidNotSerialize)?;
         let mut data = [49, 172, 84, 192, 175, 180, 52, 234].to_vec();
         data.append(&mut ix_data);
         let accounts = ctx.to_account_metas(None);

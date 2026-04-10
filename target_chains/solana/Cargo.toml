@@ -3,12 +3,12 @@ members = [
     "programs/*",
     "cli/",
     "program_simulator/",
-    "pyth_solana_receiver_sdk/",
     "common_test_utils",
 ]
 
 exclude = [
-    "programs/pyth-price-store"
+    "programs/pyth-price-store",
+    "pyth_solana_receiver_sdk",
 ]
 
 [profile.release]

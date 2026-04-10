@@ -1,4 +1,4 @@
-use {anchor_lang::prelude::*, solana_program::pubkey::Pubkey};
+use anchor_lang::prelude::*;
 
 #[account]
 #[derive(Debug, PartialEq)]
@@ -24,9 +24,7 @@ impl Config {
 #[cfg(test)]
 pub mod tests {
     use {
-        super::DataSource,
-        crate::config::Config,
-        anchor_lang::{AnchorSerialize, Discriminator},
+        super::DataSource, crate::config::Config, anchor_lang::AccountSerialize,
         solana_program::pubkey::Pubkey,
     };
 
@@ -49,13 +47,13 @@ pub mod tests {
             single_update_fee_in_lamports: 0,
             minimum_signatures: 0,
         };
+        let mut serialized = Vec::new();
+        test_config.try_serialize(&mut serialized).unwrap();
 
         assert_eq!(
-            test_config.try_to_vec().unwrap().len(),
-            32 + 1 + 32 + 32 + 4 + 1 + 33 + 1 + 33 + 8 + 1
+            serialized.len(),
+            8 + 32 + 1 + 32 + 32 + 4 + 1 + 33 + 1 + 33 + 8 + 1
         );
-        assert!(
-            Config::discriminator().len() + test_config.try_to_vec().unwrap().len() <= Config::LEN
-        );
+        assert!(serialized.len() <= Config::LEN);
     }
 }

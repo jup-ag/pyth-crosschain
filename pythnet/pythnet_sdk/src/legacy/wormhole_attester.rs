@@ -6,7 +6,8 @@
 //! similar human-readable names and provide a failsafe for some of
 //! the probable adversarial scenarios.
 
-pub use pyth_sdk::{Identifier, PriceStatus, UnixTimestamp};
+pub use pyth_sdk::{Identifier, UnixTimestamp};
+pub use pyth_sdk_solana::state::PriceStatus;
 use {
     serde::{Deserialize, Serialize, Serializer},
     std::{convert::TryInto, io::Read, iter::Iterator, mem},

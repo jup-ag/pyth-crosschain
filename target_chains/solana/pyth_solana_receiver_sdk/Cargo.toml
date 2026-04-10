@@ -11,12 +11,21 @@ edition = "2021"
 crate-type = ["lib"]
 name = "pyth_solana_receiver_sdk"
 
+[workspace]
 
 [dependencies]
-anchor-lang = ">=0.28.0"
+anchor-lang = "1.0.0"
 hex = ">=0.4.3"
 bytemuck_derive = "1"
+borsh = "1"
 pythnet-sdk = { path = "../../../pythnet/pythnet_sdk", version = "2.1.0", features = [
     "solana-program",
 ] }
-solana-program = ">=1.16.0"
+solana-program = ">=3"
+
+[features]
+cpi = []
+
+[patch.crates-io]
+pyth-sdk = { git = "https://github.com/jup-ag/pyth-sdk-rs.git", rev = "3f7160bec935bf1698b20b1a3ecfa86b9eec6e1b" }
+pyth-sdk-solana = { git = "https://github.com/jup-ag/pyth-sdk-rs.git", rev = "3f7160bec935bf1698b20b1a3ecfa86b9eec6e1b" }

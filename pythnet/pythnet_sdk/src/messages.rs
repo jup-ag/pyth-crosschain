@@ -6,7 +6,6 @@ use borsh::{BorshDeserialize, BorshSerialize};
 use quickcheck::Arbitrary;
 use {
     crate::wire::PrefixedVec,
-    borsh::BorshSchema,
     serde::{Deserialize, Serialize},
 };
 
@@ -82,7 +81,7 @@ pub type FeedId = [u8; 32];
 pub type Pubkey = [u8; 32];
 
 #[repr(C)]
-#[derive(Debug, Copy, Clone, PartialEq, Serialize, Deserialize, BorshSchema)]
+#[derive(Debug, Copy, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "solana-program", derive(AnchorSerialize, AnchorDeserialize))]
 #[cfg_attr(
     not(feature = "solana-program"),

@@ -1,8 +1,7 @@
 pub use pythnet_sdk::messages::{FeedId, PriceFeedMessage};
 use {
     crate::{check, error::GetPriceError},
-    anchor_lang::prelude::{borsh::BorshSchema, *},
-    solana_program::pubkey::Pubkey,
+    anchor_lang::prelude::*,
 };
 
 /// Pyth price updates are bridged to all blockchains via Wormhole.
@@ -16,7 +15,7 @@ use {
 ///
 /// # Warning
 /// Using partially verified price updates is dangerous, as it lowers the threshold of guardians that need to collude to produce a malicious price update.
-#[derive(AnchorSerialize, AnchorDeserialize, Copy, Clone, PartialEq, BorshSchema, Debug)]
+#[derive(AnchorSerialize, AnchorDeserialize, Copy, Clone, PartialEq, Debug)]
 pub enum VerificationLevel {
     Partial {
         #[allow(unused)]
@@ -48,7 +47,6 @@ impl VerificationLevel {
 /// - `price_message`: The actual price update.
 /// - `posted_slot`: The slot at which this price update was posted.
 #[account]
-#[derive(BorshSchema)]
 pub struct PriceUpdateV2 {
     pub write_authority: Pubkey,
     pub verification_level: VerificationLevel,
@@ -57,7 +55,8 @@ pub struct PriceUpdateV2 {
 }
 
 impl PriceUpdateV2 {
-    pub const LEN: usize = 8 + 32 + 2 + 32 + 8 + 8 + 4 + 8 + 8 + 8 + 8 + 8;
+    // Verified against Anchor 1 account serialization in tests.
+    pub const LEN: usize = 133;
 }
 /// A time weighted average price account.
 /// This account is used by the Pyth Receiver program to store a TWAP update from a Pyth price feed.
@@ -68,7 +67,6 @@ impl PriceUpdateV2 {
 /// - `write_authority`: The write authority for this account. This authority can close this account to reclaim rent or update the account to contain a different TWAP update.
 /// - `twap`: The actual TWAP update.
 #[account]
-#[derive(BorshSchema)]
 pub struct TwapUpdate {
     pub write_authority: Pubkey,
     pub twap: TwapPrice,
@@ -106,28 +104,23 @@ impl TwapUpdate {
     ///
     /// # Example
     /// ```
+    /// use anchor_lang::prelude::Clock;
     /// use pyth_solana_receiver_sdk::price_update::{get_feed_id_from_hex, TwapUpdate};
-    /// use anchor_lang::prelude::*;
     ///
     /// const MAXIMUM_AGE: u64 = 30;
     /// const WINDOW_SECONDS: u64 = 300; // 5-minute TWAP
     /// const FEED_ID: &str = "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d"; // SOL/USD
     ///
-    /// #[derive(Accounts)]
-    /// pub struct ReadTwapAccount<'info> {
-    ///     pub twap_update: Account<'info, TwapUpdate>,
-    /// }
-    ///
-    /// pub fn read_twap_account(ctx: Context<ReadTwapAccount>) -> Result<()> {
-    ///     let twap_update = &ctx.accounts.twap_update;
-    ///     let twap = twap_update.get_twap_no_older_than(
-    ///         &Clock::get()?,
+    /// fn read_twap_account(twap_update: &TwapUpdate, clock: &Clock) {
+    ///     let _twap = twap_update.get_twap_no_older_than(
+    ///         clock,
     ///         MAXIMUM_AGE,
     ///         WINDOW_SECONDS,
-    ///         &get_feed_id_from_hex(FEED_ID)?
-    ///     )?;
-    ///     Ok(())
+    ///         &get_feed_id_from_hex(FEED_ID).unwrap(),
+    ///     )
+    ///     .unwrap();
     /// }
+    /// # let _ = read_twap_account;
     /// ```
     pub fn get_twap_no_older_than(
         &self,
@@ -158,7 +151,7 @@ impl TwapUpdate {
 }
 /// The time weighted average price & conf for a feed over the window [start_time, end_time].
 /// This type is used to persist the calculated TWAP in TwapUpdate accounts on Solana.
-#[derive(AnchorSerialize, AnchorDeserialize, Copy, Clone, PartialEq, BorshSchema, Debug)]
+#[derive(AnchorSerialize, AnchorDeserialize, Copy, Clone, PartialEq, Debug)]
 pub struct TwapPrice {
     /// `FeedId` but avoid the type alias because of compatibility issues with Anchor's `idl-build` feature.
     pub feed_id: [u8; 32],
@@ -215,23 +208,22 @@ impl PriceUpdateV2 {
     ///
     /// # Example
     /// ```
+    /// use anchor_lang::prelude::Clock;
     /// use pyth_solana_receiver_sdk::price_update::{get_feed_id_from_hex, VerificationLevel, PriceUpdateV2};
-    /// use anchor_lang::prelude::*;
     ///
     /// const MAXIMUM_AGE : u64 = 30;
     /// const FEED_ID: &str = "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d"; // SOL/USD
     ///
-    /// #[derive(Accounts)]
-    /// #[instruction(amount_in_usd : u64)]
-    /// pub struct ReadPriceAccount<'info> {
-    ///     pub price_update: Account<'info, PriceUpdateV2>,
+    /// fn read_price_account(price_update: &PriceUpdateV2, clock: &Clock) {
+    ///     let _price = price_update.get_price_no_older_than_with_custom_verification_level(
+    ///         clock,
+    ///         MAXIMUM_AGE,
+    ///         &get_feed_id_from_hex(FEED_ID).unwrap(),
+    ///         VerificationLevel::Partial { num_signatures: 5 },
+    ///     )
+    ///     .unwrap();
     /// }
-    ///
-    /// pub fn read_price_account(ctx : Context<ReadPriceAccount>) -> Result<()> {
-    ///     let price_update = &mut ctx.accounts.price_update;
-    ///     let price = price_update.get_price_no_older_than_with_custom_verification_level(&Clock::get()?, MAXIMUM_AGE, &get_feed_id_from_hex(FEED_ID)?, VerificationLevel::Partial{num_signatures: 5})?;
-    ///     Ok(())
-    /// }
+    /// # let _ = read_price_account;
     ///```
     pub fn get_price_no_older_than_with_custom_verification_level(
         &self,
@@ -259,23 +251,21 @@ impl PriceUpdateV2 {
     ///
     /// # Example
     /// ```
+    /// use anchor_lang::prelude::Clock;
     /// use pyth_solana_receiver_sdk::price_update::{get_feed_id_from_hex, PriceUpdateV2};
-    /// use anchor_lang::prelude::*;
     ///
     /// const MAXIMUM_AGE : u64 = 30;
     /// const FEED_ID: &str = "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d"; // SOL/USD
     ///
-    /// #[derive(Accounts)]
-    /// #[instruction(amount_in_usd : u64)]
-    /// pub struct ReadPriceAccount<'info> {
-    ///     pub price_update: Account<'info, PriceUpdateV2>,
+    /// fn read_price_account(price_update: &PriceUpdateV2, clock: &Clock) {
+    ///     let _price = price_update.get_price_no_older_than(
+    ///         clock,
+    ///         MAXIMUM_AGE,
+    ///         &get_feed_id_from_hex(FEED_ID).unwrap(),
+    ///     )
+    ///     .unwrap();
     /// }
-    ///
-    /// pub fn read_price_account(ctx : Context<ReadPriceAccount>) -> Result<()> {
-    ///     let price_update = &mut ctx.accounts.price_update;
-    ///     let price = price_update.get_price_no_older_than(&Clock::get()?, MAXIMUM_AGE, &get_feed_id_from_hex(FEED_ID)?)?;
-    ///     Ok(())
-    /// }
+    /// # let _ = read_price_account;
     ///```
     pub fn get_price_no_older_than(
         &self,
@@ -324,17 +314,32 @@ pub mod tests {
             error::GetPriceError,
             price_update::{Price, PriceUpdateV2, TwapPrice, TwapUpdate, VerificationLevel},
         },
-        anchor_lang::Discriminator,
+        anchor_lang::AccountSerialize,
         pythnet_sdk::messages::PriceFeedMessage,
-        solana_program::{borsh0_10, clock::Clock, pubkey::Pubkey},
+        solana_program::{clock::Clock, pubkey::Pubkey},
     };
 
     #[test]
     fn check_size() {
-        assert!(
-            PriceUpdateV2::discriminator().len() + borsh0_10::get_packed_len::<PriceUpdateV2>()
-                == PriceUpdateV2::LEN
-        );
+        let test_price_update = PriceUpdateV2 {
+            write_authority: Pubkey::new_unique(),
+            verification_level: VerificationLevel::Full,
+            price_message: PriceFeedMessage {
+                feed_id: [0; 32],
+                ema_conf: 0,
+                ema_price: 0,
+                price: 0,
+                conf: 0,
+                exponent: 0,
+                prev_publish_time: 0,
+                publish_time: 0,
+            },
+            posted_slot: 0,
+        };
+        let mut serialized = Vec::new();
+        test_price_update.try_serialize(&mut serialized).unwrap();
+
+        assert_eq!(serialized.len(), PriceUpdateV2::LEN);
     }
 
     #[test]
