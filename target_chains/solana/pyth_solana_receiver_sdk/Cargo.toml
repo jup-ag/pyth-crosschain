@@ -14,7 +14,7 @@ name = "pyth_solana_receiver_sdk"
 [workspace]
 
 [dependencies]
-anchor-lang = "1.0.0"
+anchor-lang = "1.0.2"
 hex = ">=0.4.3"
 bytemuck_derive = "1"
 borsh = "1"
@@ -27,5 +27,5 @@ solana-program = ">=3"
 cpi = []
 
 [patch.crates-io]
-pyth-sdk = { git = "https://github.com/jup-ag/pyth-sdk-rs.git", rev = "3f7160bec935bf1698b20b1a3ecfa86b9eec6e1b" }
-pyth-sdk-solana = { git = "https://github.com/jup-ag/pyth-sdk-rs.git", rev = "3f7160bec935bf1698b20b1a3ecfa86b9eec6e1b" }
+pyth-sdk = { git = "https://github.com/jup-ag/pyth-sdk-rs.git", rev = "e50aec5375e9b064c6b91f7dfd8c9a3061fd9c16" }
+pyth-sdk-solana = { git = "https://github.com/jup-ag/pyth-sdk-rs.git", rev = "e50aec5375e9b064c6b91f7dfd8c9a3061fd9c16" }
